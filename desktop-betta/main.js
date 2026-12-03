@@ -16,7 +16,7 @@ else app.on('second-instance', () => { try { new Notification({ title: '베타�
 
 const cfgFile = () => path.join(app.getPath('userData'), 'config.json')
 // 물고기 종류마다 따로: show 보이기, count 마리 수(1~5), size 크기, speed 속도(1 = 아주 천천히)
-const defFish = () => ({ pink: { show: true, count: 2, size: 0.5, speed: 1 }, orange: { show: false, count: 1, size: 0.5, speed: 1 }, purple: { show: false, count: 1, size: 0.5, speed: 1 }, nemo: { show: true, count: 1, size: 0.5, speed: 1 }, guppy: { show: false, count: 1, size: 0.5, speed: 1 }, guppy2: { show: true, count: 5, size: 0.5, speed: 1 }, yellow: { show: true, count: 1, size: 0.5, speed: 1 } })
+const defFish = () => ({ pink: { show: true, count: 2, size: 0.5, speed: 1 }, orange: { show: false, count: 1, size: 0.5, speed: 1 }, purple: { show: false, count: 1, size: 0.5, speed: 1 }, nemo: { show: true, count: 1, size: 0.5, speed: 1 }, guppy: { show: false, count: 1, size: 0.5, speed: 1 }, guppy2: { show: true, count: 5, size: 0.5, speed: 1 }, champagne: { show: true, count: 2, size: 0.5, speed: 1 }, yellow: { show: true, count: 1, size: 0.5, speed: 1 } })
 let cfg = { hidden: false, behind: true, hourly: true, fish: defFish() }
 try {
   const saved = JSON.parse(fs.readFileSync(cfgFile(), 'utf8'))
@@ -142,7 +142,7 @@ const sendCfg = () => win && win.webContents.send('config', cfg)
 function toggleHidden() { cfg.hidden = !cfg.hidden; save(); cfg.hidden ? win.hide() : (win.showInactive(), applyLayer()); tray && tray.setContextMenu(buildMenu()) }
 
 const timerItems = () => [10, 15, 20, 25, 30, 60].map((n) => ({ label: `${n}분`, click: () => startTimer(n) })).concat([{ type: 'separator' }, { label: '타이머 취소', enabled: !!timerEnd, click: () => startTimer(0) }])
-const KINDS = [['pink', '분홍 베타'], ['orange', '주황 베타'], ['purple', '보라 베타'], ['nemo', '니모'], ['guppy', '구피'], ['guppy2', '구피 2 (하얀 몸·파란 꼬리)'], ['yellow', '노랑 베타']]
+const KINDS = [['pink', '분홍 베타'], ['orange', '주황 베타'], ['purple', '보라 베타'], ['nemo', '니모'], ['guppy', '구피'], ['guppy2', '구피 2 (하얀 몸·파란 꼬리)'], ['champagne', '샴페인 구피'], ['yellow', '노랑 베타']]
 function buildMenu() {
   const setFish = (k, key, v) => () => { cfg.fish[k][key] = v; save(); sendCfg(); tray.setContextMenu(buildMenu()) }
   return Menu.buildFromTemplate([
@@ -151,7 +151,7 @@ function buildMenu() {
     ...KINDS.flatMap(([k, name]) => [
       { label: `${name} ${cfg.fish[k].show ? '숨기기' : '보이기'}`, click: () => { cfg.fish[k].show = !cfg.fish[k].show; save(); sendCfg(); tray.setContextMenu(buildMenu()) } },
       { label: `${name} 설정`, submenu: [
-        { label: '마리 수', submenu: [1, 2, 4, 5, 6, 8, 10].map((n) => ({ label: `${n}마리`, type: 'radio', checked: cfg.fish[k].count === n, click: setFish(k, 'count', n) })) },
+        { label: '마리 수', submenu: [1, 2, 3, 4, 5, 6, 8, 10].map((n) => ({ label: `${n}마리`, type: 'radio', checked: cfg.fish[k].count === n, click: setFish(k, 'count', n) })) },
         { label: '크기', submenu: [['가장 작게', 0.2], ['아주 작게', 0.3], ['작게', 0.4], ['보통 (기본)', 0.5], ['조금 크게', 0.7], ['크게', 1], ['아주 크게', 1.5], ['가장 크게', 2]].map(([l, v]) => ({ label: l, type: 'radio', checked: cfg.fish[k].size === v, click: setFish(k, 'size', v) })) },
         { label: '헤엄 속도', submenu: [['아주 천천히', 1], ['조금 느리게', 1.7], ['보통', 3]].map(([l, v]) => ({ label: l, type: 'radio', checked: cfg.fish[k].speed === v, click: setFish(k, 'speed', v) })) },
       ] },
