@@ -1,5 +1,5 @@
 """샴페인 구피 그림 두 장(tools/src_art/champ_*.png, 4x4=16장씩)을 잘라 desktop-betta/frames/c_*.webp 로 만들고 dims.js 에 더해요.
-  champ_swim.png  헤엄(머리가 왼쪽을 봄 → 좌우를 뒤집어 오른쪽을 보게 해요, 다른 물고기와 같은 규칙) → c_swim, c_idle(쉬기는 헤엄 그림을 그대로)
+  champ_swim.png  헤엄(가로 한 줄 16장; 머리가 왼쪽을 봄 → 좌우를 뒤집어 오른쪽을 보게 해요, 다른 물고기와 같은 규칙) → c_swim, c_idle(쉬기는 헤엄 그림을 그대로)
   champ_turn.png  방향 바꾸기(오른쪽 → 정면 → 왼쪽)  → c_turn
 배경에 번진 얼룩(희미한 점)은 지우고 물고기 덩어리만 남겨요. 크기는 기존 구피(g_)와 같은 판(300x190)에 맞추고, 헤엄 그림 16장을 모두 쓰고(꼬리가 크게 움직이는 그림이에요) 머리(코끝·머리 높이) 기준으로 놓아요.
 사용법: python3 tools/process_champ.py   (다른 물고기 그림은 건드리지 않아요. 기존 구피 그림 g_* 가 먼저 있어야 해요)"""
@@ -31,15 +31,15 @@ def stats(im):
     return float(xs.max() - xs.min() + 1), xs.mean(), ys.mean(), float(a.sum())   # 길이, 무게중심 x·y, 넓이
 
 
-def cells(name):
+def cells(name, strip=False):
     """4x4 시트에서 물고기 16마리를 위→아래, 왼→오른쪽 순서로 잘라요 (배경의 희미한 얼룩은 지워요)."""
     sheet = Image.open(os.path.join(ROOT, f'tools/src_art/{name}.png')).convert('RGBA'); arr = np.array(sheet); al = arr[:, :, 3]
     lab, n = ndi.label(al > 128); sz = ndi.sum(al > 128, lab, range(1, n + 1))
-    big = [i + 1 for i, s in enumerate(sz) if s > 3000]; assert len(big) == 16, f'{name}: 물고기 덩어리가 {len(big)}개예요 (16개여야 해요)'
+    big = [i + 1 for i, s in enumerate(sz) if s > (1500 if strip else 3000)]; assert len(big) == 16, f'{name}: 물고기 덩어리가 {len(big)}개예요 (16개여야 해요)'
     H, W = al.shape; objs = ndi.find_objects(lab); items = []
     for b in big:
         sl = objs[b - 1]; cy, cx = (sl[0].start + sl[0].stop) / 2, (sl[1].start + sl[1].stop) / 2
-        items.append((min(3, int(cy / (H / 4))), min(3, int(cx / (W / 4))), b, sl))
+        items.append((0 if strip else min(3, int(cy / (H / 4))), cx if strip else min(3, int(cx / (W / 4))), b, sl))
     out = []
     for _, _, b, sl in sorted(items, key=lambda t: (t[0], t[1])):
         keep = ndi.binary_dilation(lab == b, iterations=3); c = arr.copy(); c[~keep] = 0
@@ -59,7 +59,7 @@ old = [Image.open(os.path.join(FR, f'g_swim{i}.webp')).convert('RGBA') for i in 
 SNOUT = float(np.median([head_pos(o)[0] for o in old])); HEADY = float(np.median([head_pos(o)[1] for o in old])); OLD_AREA = float(np.median([stats(o)[3] for o in old]))
 
 # ── 헤엄 ──
-sw = [ImageOps.mirror(c) for c in cells('champ_swim')]
+sw = [ImageOps.mirror(c) for c in cells('champ_swim', strip=True)]
 length = float(np.median([stats(c)[0] for c in sw])); area = float(np.median([stats(c)[3] for c in sw]))
 b_len, b_area = TARGET_W / length, (OLD_AREA / area) ** 0.5
 b = (b_len * b_area) ** 0.5   # 길이 기준과 넓이 기준의 가운데 (몸·꼬리가 풍성하면 같은 길이에서도 더 커 보여서)
