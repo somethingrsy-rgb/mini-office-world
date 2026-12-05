@@ -11,7 +11,7 @@ const load = (src) => new Promise((res) => { const i = new Image(); i.onload = (
 const LAYERS = [[1, 9, 0.7], [1, 13, 0.85], [1.4, 20, 0.9], [1.4, 28, 1], [2, 38, 1], [2, 50, 1]]   // 같은 배율 두 겹은 시작 위치·속도가 달라서 알갱이가 더 많아 보여요
 const LAYERS_BY_DENSITY = [[1, 3, 5], [0, 1, 2, 3, 4], [0, 1, 2, 3, 4, 5]]
 
-let cfg = { globe: 0, light: true, snow: true, density: 1 }
+let cfg = { globe: 1, light: true, snow: true, density: 1 }
 let img = {}, ready = false, rafId = 0, lastT = 0
 let lightT = 1, snowAmt = 1, shake = 0, shakeT0 = 0, dirty = true
 const st = LAYERS.map((_, i) => ({ y: Math.random() * 1024, x: Math.random() * 1024, ph: Math.random() * 6.28 + i }))

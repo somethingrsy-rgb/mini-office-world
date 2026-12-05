@@ -15,7 +15,7 @@ if (!app.requestSingleInstanceLock()) { app.quit() }
 else app.on('second-instance', () => { try { new Notification({ title: '오르골은 이미 실행 중이에요', body: '작업표시줄 오른쪽 아래(^ 안쪽)에서 오르골 아이콘을 찾아 보세요.' }).show() } catch { /* 무시 */ } })
 
 const GEOMS = ['geom.json', 'geom2.json'].map((n) => JSON.parse(fs.readFileSync(path.join(__dirname, 'art', n), 'utf8')))   // 워터볼 1·2 그림 크기
-const GLOBE_NAMES = ['워터볼 1', '워터볼 2']
+const GLOBE_NAMES = ['크리스마스 마을', '크리스마스 상점']   // 0: 하얀 받침 마을 / 1: 갈색 받침 상점 (기본)
 const PAD = 42   // 흔들 때 잘리지 않게 그림 둘레에 두는 여백 (그림 기준 px, renderer.js와 같아야 해요)
 const SIZES = [['아주 작게', 110], ['작게', 160], ['조금 작게', 220], ['약간 작게', 320], ['보통', 440]]   // 오르골 폭(px). 가장 큰 440이 보통(기본)이에요
 const geom = () => GEOMS[cfg.globe] || GEOMS[0]
@@ -23,8 +23,9 @@ const winW = (size) => { const G = geom(); return Math.round(size * (G.w + 2 * P
 const winH = (size) => { const G = geom(); return Math.round(winW(size) * (G.h + 2 * PAD) / (G.w + 2 * PAD)) }
 
 const cfgFile = () => path.join(app.getPath('userData'), 'config.json')
-let cfg = { globe: 0, light: true, snow: true, density: 1, size: 440, behind: false, hidden: false, x: null, y: null }
+let cfg = { globe: 1, light: true, snow: true, density: 1, size: 440, behind: false, hidden: false, x: null, y: null }
 try { cfg = { ...cfg, ...JSON.parse(fs.readFileSync(cfgFile(), 'utf8')) } } catch { /* 처음 실행 */ }
+if (!cfg.globeV2) { cfg.globe = 1; cfg.globeV2 = true }   // 크리스마스 상점이 새 기본이에요: 저장된 설정도 한 번만 상점으로 바꾸고, 원하면 메뉴에서 마을로 바꿔요
 if (!cfg.sizeV2) { cfg.size = 440; cfg.x = null; cfg.y = null; cfg.sizeV2 = true }   // 예전 기본 크기(220)를 새 기본(440)으로 한 번만 바꾸고, 커진 크기에 맞게 위치도 다시 잡아요
 const save = () => { try { fs.writeFileSync(cfgFile(), JSON.stringify(cfg)) } catch { /* 무시 */ } }
 
