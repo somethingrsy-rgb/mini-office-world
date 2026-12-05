@@ -141,7 +141,7 @@ ipcMain.on('fish-menu', () => {
 const sendCfg = () => win && win.webContents.send('config', cfg)
 function toggleHidden() { cfg.hidden = !cfg.hidden; save(); cfg.hidden ? win.hide() : (win.showInactive(), applyLayer()); tray && tray.setContextMenu(buildMenu()) }
 
-const timerItems = () => [10, 15, 20, 25, 30, 60].map((n) => ({ label: `${n}분`, click: () => startTimer(n) })).concat([{ type: 'separator' }, { label: '타이머 취소', enabled: !!timerEnd, click: () => startTimer(0) }])
+const timerItems = () => [5, 10, 15, 20, 25, 30, 60].map((n) => ({ label: `${n}분`, click: () => startTimer(n) })).concat([{ type: 'separator' }, { label: '타이머 취소', enabled: !!timerEnd, click: () => startTimer(0) }])
 const KINDS = [['pink', '블루 베타'], ['orange', '주황 베타'], ['purple', '퍼플 베타'], ['nemo', '니모'], ['guppy', '블루 구피'], ['champagne', '샴페인 구피'], ['yellow', '옐로우 베타'], ['shrimp', '레드킹콩 새우'], ['cherry', '체리 새우']]
 const SIZES = [['가장 작게', 0.2], ['아주 작게', 0.3], ['작게', 0.4], ['보통 (기본)', 0.5], ['조금 크게', 0.7], ['크게', 1], ['아주 크게', 1.5], ['가장 크게', 2]]
 function buildMenu() {
