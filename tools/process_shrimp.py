@@ -1,15 +1,17 @@
 """새우 그림(tools/src_art/shrimp_swim.png, 4x4=16장)을 잘라 desktop-betta/frames/s_swim*.webp 로 만들고 dims.js 에 더해요.
 머리가 왼쪽을 보는 그림이라 좌우를 뒤집어 오른쪽을 보게 하고(다른 물고기와 같은 규칙), 눈(검은 점)을 같은 자리에 맞춰서 몸이 흔들리지 않고 다리·더듬이만 움직이게 해요.
 배경의 붉은 얼룩(반투명)은 지워요. 돌기 그림이 없어서 앱이 몸을 좁혔다 펴며 돌아요.
-사용법: python3 tools/process_shrimp.py   (다른 물고기 그림은 건드리지 않아요)"""
-import json, os
+사용법: python3 tools/process_shrimp.py          (크리스탈 레드 새우 s_)
+        python3 tools/process_shrimp.py cherry   (체리 새우 r_)   (다른 물고기 그림은 건드리지 않아요)"""
+import json, os, sys
 import numpy as np
 from PIL import Image, ImageOps
 import scipy.ndimage as ndi
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'desktop-betta'); FR = os.path.join(OUT, 'frames')
-MASK_COLS = 56; CW, CH = 300, 190; PRE = 's_'; EYE_X, EYE_Y = 205.0, 70.0; BODY_LEN = 150.0   # 눈~꼬리 끝 길이(화면 그림 기준)
+KIND = sys.argv[1] if len(sys.argv) > 1 else 'shrimp'; SRC_NAME, PRE = {'shrimp': ('shrimp_swim', 's_'), 'cherry': ('cherry_swim', 'r_')}[KIND]
+MASK_COLS = 56; CW, CH = 300, 190; EYE_X, EYE_Y = 205.0, 70.0; BODY_LEN = 150.0   # 눈~꼬리 끝 길이(화면 그림 기준)
 D = json.loads(open(os.path.join(OUT, 'dims.js')).read().split('=', 1)[1])
 for k in [k for k in D['dim'] if k.startswith(PRE)]: D['dim'].pop(k); D['mask'].pop(k)
 for k in [k for k in D['count'] if k.startswith(PRE)]: D['count'].pop(k)
@@ -25,7 +27,7 @@ def mask_of(img):
     return [MASK_COLS, rows, '%x' % int(bits, 2), MASK_COLS * rows]
 
 
-sheet = np.array(Image.open(os.path.join(ROOT, 'tools/src_art/shrimp_swim.png')).convert('RGBA'))
+sheet = np.array(Image.open(os.path.join(ROOT, f'tools/src_art/{SRC_NAME}.png')).convert('RGBA'))
 sheet[:, :, 3] = np.where(sheet[:, :, 3] > 200, sheet[:, :, 3], 0)   # 반투명 얼룩 제거
 al = sheet[:, :, 3]; lab, n = ndi.label(al > 128); sz = ndi.sum(al > 128, lab, range(1, n + 1))
 big = [i + 1 for i, s in enumerate(sz) if s > 3000]; assert len(big) == 16, f'새우 덩어리가 {len(big)}개예요'
