@@ -15,7 +15,7 @@ const kindOf = (pre) => KINDS.find((k) => k[1] === pre)[0]
 const bridge = window.api || { ignore() {}, config: async () => ({ size: 1 }), layout: async () => null, onConfig() {}, onLayout() {}, onCursor() {} }
 const SCALE = 0.8            // 그림 1px이 화면에서 차지하는 크기
 const BASE_SPEED = 16        // 보통 크기에서 초당 이동 px (아주 천천히)
-const DASH_MS = 850   // 새우가 튀는 시간
+const DASH_MS = 650   // 새우가 튀는 시간
 const SWIM_MS = 85, IDLE_MS = 140, TURN_MS = 95, FLARE_MS = 100
 const rnd = (a, b) => a + Math.random() * (b - a)
 const clamp = (v, a, b) => Math.min(Math.max(v, a), Math.max(a, b))
