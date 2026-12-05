@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>타이머 시간 입력</title>
+<style>
+  html,body{margin:0;height:100%;background:#fff;font-family:'Malgun Gothic',system-ui,sans-serif;color:#222}
+  body{box-sizing:border-box;padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+  label{font-size:14px}
+  .row{display:flex;align-items:center;gap:8px}
+  input{width:90px;font-size:18px;padding:6px 8px;border:1px solid #b9a6f0;border-radius:6px;outline:none}
+  input:focus{border-color:#7b5cd6;box-shadow:0 0 0 2px #e6dcff}
+  #err{color:#c0392b;font-size:12px;min-height:16px}
+  .btns{margin-top:auto;display:flex;justify-content:flex-end;gap:8px}
+  button{font-size:14px;padding:6px 16px;border-radius:6px;border:1px solid #c9bdf0;background:#f6f2ff;cursor:pointer}
+  button.ok{background:#8b6be0;color:#fff;border-color:#8b6be0}
+</style></head>
+<body>
+  <label for="m">타이머를 몇 분으로 맞출까요?</label>
+  <div class="row"><input id="m" type="number" min="1" max="999" step="1" value="45" autofocus> 분</div>
+  <div id="err"></div>
+  <div class="btns"><button id="c">취소</button><button id="o" class="ok">시작</button></div>
+<script>
+  const m = document.getElementById('m'), err = document.getElementById('err')
+  const go = () => { const v = Math.round(Number(m.value)); if (!(v >= 1 && v <= 999)) { err.textContent = '1에서 999 사이의 숫자(분)를 입력해 주세요.'; m.focus(); return } promptApi.submit(v) }
+  document.getElementById('o').onclick = go; document.getElementById('c').onclick = () => promptApi.cancel()
+  document.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); else if (e.key === 'Escape') promptApi.cancel() })
+  m.select()
+</script></body></html>

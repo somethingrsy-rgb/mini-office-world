@@ -121,6 +121,15 @@ function showLED(kind) {
   }, 50)
   ledTimeout = setTimeout(hideLED, 10 * 60 * 1000)   // 아무도 안 눌러도 10분 뒤엔 꺼져요
 }
+// 시간 직접 입력: 작은 입력 창 하나를 띄워서 분(1~999)을 받아요
+let promptWin = null
+function askTimer() {
+  if (promptWin && !promptWin.isDestroyed()) { promptWin.focus(); return }
+  promptWin = new BrowserWindow({ width: 320, height: 190, resizable: false, minimizable: false, maximizable: false, alwaysOnTop: true, autoHideMenuBar: true, title: '타이머 시간 입력', webPreferences: { preload: path.join(__dirname, 'prompt-preload.js'), contextIsolation: true, nodeIntegration: false } })
+  promptWin.setMenu(null); promptWin.loadFile('prompt.html'); promptWin.on('closed', () => { promptWin = null })
+}
+ipcMain.on('timer-custom', (_e, v) => { const n = Math.round(Number(v)); if (n >= 1 && n <= 999) startTimer(n); if (promptWin && !promptWin.isDestroyed()) promptWin.close() })
+ipcMain.on('timer-custom-cancel', () => { if (promptWin && !promptWin.isDestroyed()) promptWin.close() })
 function startTimer(min) {
   clearTimeout(timerTimeout); timerEnd = 0
   if (min > 0) { timerEnd = Date.now() + min * 60000; timerTimeout = setTimeout(() => { timerEnd = 0; showLED('timer'); tray && tray.setContextMenu(buildMenu()) }, min * 60000) }
@@ -141,7 +150,7 @@ ipcMain.on('fish-menu', () => {
 const sendCfg = () => win && win.webContents.send('config', cfg)
 function toggleHidden() { cfg.hidden = !cfg.hidden; save(); cfg.hidden ? win.hide() : (win.showInactive(), applyLayer()); tray && tray.setContextMenu(buildMenu()) }
 
-const timerItems = () => [5, 10, 15, 20, 25, 30, 60].map((n) => ({ label: `${n}분`, click: () => startTimer(n) })).concat([{ type: 'separator' }, { label: '타이머 취소', enabled: !!timerEnd, click: () => startTimer(0) }])
+const timerItems = () => [5, 10, 15, 20, 25, 30, 60].map((n) => ({ label: `${n}분`, click: () => startTimer(n) })).concat([{ type: 'separator' }, { label: '타이머 취소', enabled: !!timerEnd, click: () => startTimer(0) }, { type: 'separator' }, { label: '시간 직접 입력…', click: askTimer }])
 const KINDS = [['pink', '블루 베타'], ['orange', '주황 베타'], ['purple', '퍼플 베타'], ['nemo', '니모'], ['guppy', '블루 구피'], ['champagne', '샴페인 구피'], ['yellow', '옐로우 베타'], ['shrimp', '레드킹콩 새우'], ['cherry', '체리 새우']]
 const SIZES = [['가장 작게', 0.2], ['아주 작게', 0.3], ['작게', 0.4], ['보통 (기본)', 0.5], ['조금 크게', 0.7], ['크게', 1], ['아주 크게', 1.5], ['가장 크게', 2]]
 function buildMenu() {
