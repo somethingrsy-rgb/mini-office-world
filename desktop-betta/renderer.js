@@ -42,7 +42,8 @@ function makeFish(i, pre) {   // pre: '' 분홍 베타, 'o_' 주황 베타 (그�
   const d = layout.displays[Math.floor(Math.random() * layout.displays.length)]
   const st = { x: d.x + rnd(0.2, 0.8) * d.w, y: d.y + rnd(0.25, 0.75) * d.h, vx: 0, vy: 0, tx: 0, ty: 0, wait: rnd(0, 2), face: Math.random() < 0.5 ? -1 : 1, mode: 'swim', flareT: 0, turnT: 0, turnFrom: 1, phase: i * 1.7, box: null }
   const fc = () => fishConf[kindOf(pre)]
-  const pad = () => dims.dim[pre + 'swim0'].w * SCALE * fc().size * 0.45 + 16
+  const mySize = () => { const f = fc(); return f.sizes && f.sizes[i] != null ? f.sizes[i] : f.size }   // 마리별 크기(sizes)를 정했으면 그 크기, 아니면 종류 전체 크기
+  const pad = () => dims.dim[pre + 'swim0'].w * SCALE * mySize() * 0.45 + 16
 
   function pickTarget() {   // 모든 모니터 중 하나를 (넓이에 비례해) 골라 그 안의 아무 곳이나 목표로 삼아요
     const tot = layout.displays.reduce((s, d) => s + d.w * d.h, 0)
@@ -73,7 +74,7 @@ function makeFish(i, pre) {   // pre: '' 분홍 베타, 'o_' 주황 베타 (그�
   function update(now, dt) {
     // 니모는 헤엄치다가 가끔(30~80초에 한 번) 저절로 지느러미를 펼쳐요 (더블클릭하지 않아도 보여요)
     if (pre === 'n_' && st.mode === 'swim' && st.wait <= 0 && now > st.nextFlare) { flare(false, now); st.nextFlare = now + rnd(30000, 80000) }
-    const size = fc().size, speedMul = fc().speed
+    const size = mySize(), speedMul = fc().speed
     const speed = BASE_SPEED * speedMul * Math.max(size, 0.5)   // 작은 크기여도 기본 크기보다 느려지지 않아요
     const dx = st.tx - st.x, dy = st.ty - st.y
     const dist = Math.hypot(dx, dy)
@@ -201,7 +202,7 @@ function makeFish(i, pre) {   // pre: '' 분홍 베타, 'o_' 주황 베타 (그�
   function grab(x, y) { st.flareStill = false; st.mode = 'drag'; st.dragDx = st.x - x; st.dragDy = st.y - y; st.vx = st.vy = 0 }
   function dragTo(x, y) { st.x = x + st.dragDx; st.y = y + st.dragDy; st.vx = st.vy = 0 }
   function drop() { st.mode = 'swim'; st.vx = st.vy = 0; st.wait = rnd(0.5, 1.5); pickTarget() }
-  return { st, el, pre, update, overFish, flare, turnAround, dash, grab, dragTo, drop, remove: () => el.remove() }
+  return { st, el, pre, mySize, update, overFish, flare, turnAround, dash, grab, dragTo, drop, remove: () => el.remove() }
 }
 
 // 몇 마리를 어떤 종류로 띄울지: 분홍·주황 번갈아면 분홍, 주황, 분홍… 순서예요
@@ -238,7 +239,7 @@ function checkMeet(now) {
     if (a.mode !== 'swim' || b.mode !== 'swim') continue
     const [l, r] = a.x <= b.x ? [a, b] : [b, a]
     if (l.face !== 1 || r.face !== -1) continue                            // 서로를 마주 보고 있어야 해요
-    const sz = (fishConf[kindOf(fishes[i].pre)].size + fishConf[kindOf(fishes[j].pre)].size) / 2
+    const sz = (fishes[i].mySize() + fishes[j].mySize()) / 2
     if (r.x - l.x > 150 * sz || Math.abs(a.y - b.y) > 75 * sz) continue    // 눈과 눈이 150px 안쪽 = 코끼리 서로 닿을 만큼
     fishes[i].flare(true); fishes[j].flare(true); lastMeet = now; return
   }
