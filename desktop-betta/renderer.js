@@ -15,6 +15,7 @@ const kindOf = (pre) => KINDS.find((k) => k[1] === pre)[0]
 const bridge = window.api || { ignore() {}, config: async () => ({ size: 1 }), layout: async () => null, onConfig() {}, onLayout() {}, onCursor() {} }
 const SCALE = 0.8            // 그림 1px이 화면에서 차지하는 크기
 const BASE_SPEED = 16        // 보통 크기에서 초당 이동 px (아주 천천히)
+const DASH_MS = 420   // 새우가 튀는 시간
 const SWIM_MS = 85, IDLE_MS = 140, TURN_MS = 95, FLARE_MS = 100
 const rnd = (a, b) => a + Math.random() * (b - a)
 const clamp = (v, a, b) => Math.min(Math.max(v, a), Math.max(a, b))
@@ -78,7 +79,7 @@ function makeFish(i, pre) {   // pre: '' 분홍 베타, 'o_' 주황 베타 (그�
     const dist = Math.hypot(dx, dy)
     let want = 1, resting = false
     if (st.mode === 'drag') { want = 0; st.vx = st.vy = 0 }
-    else if (st.mode === 'turn' || st.mode === 'flare') want = 0
+    else if (st.mode === 'turn' || st.mode === 'flare' || st.mode === 'dash') want = 0
     else if (st.wait > 0) { st.wait -= dt; want = 0.12; resting = true }      // 목표에 닿으면 잠깐 쉬어요
     else if (dist < 18) { st.wait = rnd(3, 9); pickTarget() }   // 목표에 닿으면 가만히 떠서 쉬는 시간을 길게 가져요
     else if (dist < 120) want = 0.35 + 0.65 * (dist / 120)                    // 닿기 전에 부드럽게 느려져요
@@ -92,9 +93,15 @@ function makeFish(i, pre) {   // pre: '' 분홍 베타, 'o_' 주황 베타 (그�
     const k = Math.min(1, dt * 0.7)                                             // 방향·속도가 천천히 바뀌어요
     st.vx += (tvx - st.vx) * k; st.vy += (tvy - st.vy) * k
     st.x += st.vx * dt; st.y += st.vy * dt
+    if (st.mode === 'dash') {   // 놀라서 튀기: 처음에 확 튀어 나가고(빠르게 시작) 끝에서 미끄러지듯 멈춰요
+      const t = Math.min(1, (now - st.dashT) / DASH_MS), e = 1 - Math.pow(1 - t, 3), v = 3 * Math.pow(1 - t, 2) / DASH_MS * 1000   // 위치, 초당 속도 배율
+      st.x = st.dx0 + (st.dx1 - st.dx0) * e; st.y = st.dy0 + (st.dy1 - st.dy0) * e
+      st.vx = (st.dx1 - st.dx0) * v; st.vy = (st.dy1 - st.dy0) * v
+      if (t >= 1) { st.mode = 'swim'; st.vx = st.vy = 0; st.wait = rnd(2, 4); pickTarget() }
+    }
 
     // 지금 보여 줄 그림: 그림 장수를 시간으로 나눠 '몇 번째 + 다음 장과 얼마나 섞을지(frac)'를 구해요. 다음 장을 frac만큼 겹쳐 그려서 장면이 부드럽게 이어져요
-    const swimMs = SWIM_MS * (1 + (3 - clamp(speedMul, 1, 3)) * 0.25)         // 느리게 갈수록 지느러미도 천천히 살랑거려요
+    const swimMs = st.mode === 'dash' ? 28 : SWIM_MS * (1 + (3 - clamp(speedMul, 1, 3)) * 0.25)         // 느리게 갈수록 지느러미도 천천히 살랑거려요
     const idleMs = IDLE_MS * (1 + (3 - clamp(speedMul, 1, 3)) * 0.15)
     const cnt = (fam) => dims.count[pre + fam]
     const has = (fam) => cnt(fam) > 0          // 보라 베타는 지금 헤엄 그림만 있어서, 없는 동작은 헤엄 그림으로 대신해요
@@ -176,11 +183,23 @@ function makeFish(i, pre) {   // pre: '' 분홍 베타, 'o_' 주황 베타 (그�
     st.ty = clamp(st.y + rnd(-25, 25), d.y + p * 0.6, d.y + d.h - p * 0.6)
     st.wait = 0
   }
+  // 더블클릭(새우): 놀라서 순간이동하듯 멀리 튀어가요. 가는 쪽을 곧바로 보고 0.4초 만에 화면을 가로질러요
+  function dash() {
+    if (st.mode !== 'swim' && st.mode !== 'turn') return
+    const d = layout.displays.find((q) => st.x >= q.x && st.x < q.x + q.w && st.y >= q.y && st.y < q.y + q.h) || layout.displays[0]
+    const p = pad(), lo = d.x + p, hi = d.x + d.w - p, ylo = d.y + p * 0.6, yhi = d.y + d.h - p * 0.6
+    const roomR = hi - st.x, roomL = st.x - lo
+    let dir = Math.random() < roomR / Math.max(1, roomR + roomL) ? 1 : -1   // 자리가 넓은 쪽으로 튀기 쉬워요
+    const dist = Math.min(rnd(0.55, 0.9) * d.w, dir > 0 ? roomR : roomL)
+    st.dx0 = st.x; st.dy0 = st.y; st.dx1 = clamp(st.x + dir * dist, lo, hi); st.dy1 = clamp(st.y + rnd(-0.18, 0.18) * d.h, ylo, yhi)
+    st.face = dir; st.dashT = performance.now(); st.mode = 'dash'
+    st.tx = st.dx1; st.ty = st.dy1
+  }
   // 마우스로 잡아서 옮기기: 잡은 동안은 커서를 따라오고, 놓으면 그 자리에서 다시 헤엄쳐요
   function grab(x, y) { st.flareStill = false; st.mode = 'drag'; st.dragDx = st.x - x; st.dragDy = st.y - y; st.vx = st.vy = 0 }
   function dragTo(x, y) { st.x = x + st.dragDx; st.y = y + st.dragDy; st.vx = st.vy = 0 }
   function drop() { st.mode = 'swim'; st.vx = st.vy = 0; st.wait = rnd(0.5, 1.5); pickTarget() }
-  return { st, el, pre, update, overFish, flare, turnAround, grab, dragTo, drop, remove: () => el.remove() }
+  return { st, el, pre, update, overFish, flare, turnAround, dash, grab, dragTo, drop, remove: () => el.remove() }
 }
 
 // 몇 마리를 어떤 종류로 띄울지: 분홍·주황 번갈아면 분홍, 주황, 분홍… 순서예요
@@ -249,7 +268,7 @@ document.addEventListener('mouseup', endDrag)
 window.addEventListener('blur', endDrag)
 document.addEventListener('mousemove', (e) => handleMove(e.clientX, e.clientY))
 bridge.onCursor && bridge.onCursor((c) => handleMove(c.x, c.y))   // 윈도우가 알려 주는 마우스 위치 (이벤트가 안 와도 동작)
-document.addEventListener('dblclick', (e) => { const f = fishAt(e.clientX, e.clientY); if (f) (ACTIVE(f.pre) ? f.turnAround() : f.flare()) })   // 두 번 누르면: 베타는 꼬리를 활짝 펼치고, 니모·구피는 반대 방향으로 돌아요
+document.addEventListener('dblclick', (e) => { const f = fishAt(e.clientX, e.clientY); if (f) (f.pre === 's_' ? f.dash() : ACTIVE(f.pre) ? f.turnAround() : f.flare()) })   // 두 번 누르면: 베타는 꼬리를 활짝 펼치고, 니모·구피는 반대 방향으로 돌아요
 document.addEventListener('contextmenu', (e) => { if (fishAt(e.clientX, e.clientY)) { e.preventDefault(); bridge.fishMenu && bridge.fishMenu() } })   // 오른쪽 클릭: 타이머 메뉴
 window.__fishes = fishes; window.__resetMeet = () => { lastMeet = -1e9 }   // 시험용
 
