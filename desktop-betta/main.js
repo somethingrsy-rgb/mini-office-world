@@ -90,7 +90,7 @@ function createWindow() {
 }
 
 // ── 알림 LED: 모니터마다 투명한 창 하나를 맨 위에 띄우고 테두리를 한 장으로 이어서 그려요 (네 변을 따로 만들면 모서리가 끊겨 보였어요). 평소엔 클릭이 뒤 창으로 통과하고, 마우스가 테두리 위에 있을 때만 눌려서 누르면 사라져요 ──
-const LED_COLORS = { timer: '#0a5cff', hour: '#c9a8ff' }   // 타이머 끝: 진한 파란색 / 정각: 연보라색
+const LED_COLORS = { timer: '#c9a8ff', hour: '#c9a8ff' }   // 타이머 끝·정각 모두 연보라색
 let ledWins = [], ledTimeout = 0, ledPoll = 0, timerEnd = 0, timerTimeout = 0, lastHour = new Date().getHours()
 function hideLED() {
   clearTimeout(ledTimeout); clearInterval(ledPoll); ledPoll = 0
