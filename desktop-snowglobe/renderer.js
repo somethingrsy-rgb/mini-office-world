@@ -1,8 +1,9 @@
 // 오르골 그림: 불 꺼진/켜진 그림을 겹쳐 그리고, 그 위에 눈 그림을 구슬 안에서만 아래로 흘려요.
 // 클릭하면 흔들려서 눈이 휘몰아치고, 더블클릭하면 불이 켜지고 꺼져요. 끌어서 옮길 수 있어요.
-const G = window.GLOBE                 // 그림 크기·구슬 위치 (art/geom.js)
+const GEOMS = [window.GLOBE, window.GLOBE2]   // 워터볼 1·2의 그림 크기·구슬 위치 (art/geom.js, geom2.js)
+const SUFFIX = ['', '2']                      // 그림 파일 이름 끝: off.webp / off2.webp
 const PAD = 42                         // 흔들 때 잘리지 않게 둔 여백 (main.js와 같아야 해요)
-const CW = G.w + 2 * PAD, CH = G.h + 2 * PAD
+let G = GEOMS[0], CW = G.w + 2 * PAD, CH = G.h + 2 * PAD, maskH = G.mask.length, maskW = G.mask[0].length, globeIdx = 0
 const cv = document.getElementById('c'), ctx = cv.getContext('2d')
 const load = (src) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src })
 
@@ -10,7 +11,7 @@ const load = (src) => new Promise((res) => { const i = new Image(); i.onload = (
 const LAYERS = [[1, 9, 0.7], [1, 13, 0.85], [1.4, 20, 0.9], [1.4, 28, 1], [2, 38, 1], [2, 50, 1]]   // 같은 배율 두 겹은 시작 위치·속도가 달라서 알갱이가 더 많아 보여요
 const LAYERS_BY_DENSITY = [[1, 3, 5], [0, 1, 2, 3, 4], [0, 1, 2, 3, 4, 5]]
 
-let cfg = { light: true, snow: true, density: 1 }
+let cfg = { globe: 0, light: true, snow: true, density: 1 }
 let img = {}, ready = false, rafId = 0, lastT = 0
 let lightT = 1, snowAmt = 1, shake = 0, shakeT0 = 0, dirty = true
 const st = LAYERS.map((_, i) => ({ y: Math.random() * 1024, x: Math.random() * 1024, ph: Math.random() * 6.28 + i }))
@@ -87,7 +88,6 @@ const kick = () => { if (!rafId) rafId = requestAnimationFrame(frame) }
 function doShake() { if (!cfg.snow) return; shake = 1; shakeT0 = performance.now() / 1000; kick() }
 
 // ── 누를 수 있는 곳 ── (미리 만들어 둔 격자 G.mask를 써요. 윈도우에서는 그림 픽셀을 읽을 수 없어요)
-const maskH = G.mask.length, maskW = G.mask[0].length
 function hitAt(px, py) {   // px, py: 창 안에서의 위치(css px)
   const gx = px / innerWidth * CW, gy = py / innerHeight * CH
   if (Math.hypot(gx - PAD - G.cx, gy - PAD - G.cy) <= G.r && gy <= PAD + G.floorY + 10) return true   // 구슬 안
@@ -119,14 +119,20 @@ addEventListener('dblclick', () => api.setLight(!cfg.light))
 addEventListener('contextmenu', (e) => { e.preventDefault(); api.menu() })
 addEventListener('resize', () => { size(); kick() })
 
-api.onConfig((c) => { cfg = c; kick() })
+const imgSets = {}   // 워터볼 번호 -> 불러 둔 그림 (눈 그림은 둘이 같아요)
+async function useGlobe(i) {
+  i = GEOMS[i] ? i : 0
+  if (!imgSets[i]) { const [off, on] = await Promise.all(['off', 'on'].map((n) => load(`art/${n}${SUFFIX[i]}.webp`))); imgSets[i] = { off, on } }
+  const s = imgSets[i]; globeIdx = i; G = GEOMS[i]; CW = G.w + 2 * PAD; CH = G.h + 2 * PAD; maskH = G.mask.length; maskW = G.mask[0].length
+  img = { ...img, off: s.off, on: s.on }; ready = !!(s.off && s.on && img.snowOff && img.snowOn); dirty = true; size(); kick()
+}
+api.onConfig((c) => { const g = c.globe | 0; cfg = c; if (g !== globeIdx && img.snowOff) useGlobe(g); else kick() })
 api.onShake(doShake)
 
 ;(async () => {
   cfg = await api.config()
-  const [off, on, snowOff, snowOn] = await Promise.all(['off.webp', 'on.webp', 'snow_off.png', 'snow_on.png'].map((n) => load('art/' + n)))
-  img = { off, on, snowOff, snowOn }
-  ready = !!(off && on && snowOff && snowOn)
+  const [snowOff, snowOn] = await Promise.all(['snow_off.png', 'snow_on.png'].map((n) => load('art/' + n)))
+  img = { snowOff, snowOn }
   lightT = cfg.light ? 1 : 0; snowAmt = cfg.snow ? 1 : 0
-  size(); kick()
+  await useGlobe(cfg.globe | 0)
 })()
