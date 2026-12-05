@@ -147,7 +147,7 @@ const SIZES = [['가장 작게', 0.2], ['아주 작게', 0.3], ['작게', 0.4], 
 function buildMenu() {
   const setFish = (k, key, v) => () => { cfg.fish[k][key] = v; save(); sendCfg(); tray.setContextMenu(buildMenu()) }
   return Menu.buildFromTemplate([
-    { label: (cfg.hidden ? '베타 보이기' : '베타 숨기기') + ' (Ctrl+Alt+B)', click: toggleHidden },
+    { label: (cfg.hidden ? '전체 보이기' : '전체 숨기기') + ' (Ctrl+Alt+B)', click: toggleHidden },
     { type: 'separator' },
     ...KINDS.map(([k, name]) => ({ label: `${cfg.fish[k].show ? '☑' : '☐'} ${name}`, submenu: [
       { label: '보이기', type: 'checkbox', checked: !!cfg.fish[k].show, click: () => { cfg.fish[k].show = !cfg.fish[k].show; save(); sendCfg(); tray.setContextMenu(buildMenu()) } },

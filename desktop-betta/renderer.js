@@ -95,7 +95,7 @@ function makeFish(i, pre) {   // pre: '' 분홍 베타, 'o_' 주황 베타 (그�
     st.vx += (tvx - st.vx) * k; st.vy += (tvy - st.vy) * k
     st.x += st.vx * dt; st.y += st.vy * dt
     if (st.mode === 'dash') {   // 놀라서 튀기: 처음에 확 튀어 나가고(빠르게 시작) 끝에서 미끄러지듯 멈춰요
-      const t = Math.min(1, (now - st.dashT) / DASH_MS), e = 1 - (1 - t) * (1 - t), v = 2 * (1 - t) / DASH_MS * 1000   // 가로 위치, 초당 속도 배율 (출발이 빠르고 끝이 느려요)
+      const t = Math.min(1, Math.max(0, (now - st.dashT) / DASH_MS)), e = 1 - (1 - t) * (1 - t), v = 2 * (1 - t) / DASH_MS * 1000   // 가로 위치, 초당 속도 배율 (출발이 빠르고 끝이 느려요)
       st.x = st.dx0 + (st.dx1 - st.dx0) * e
       st.y = st.dy0 + (st.dy1 - st.dy0) * t - st.dArc * 4 * t * (1 - t)   // 세로는 포물선: 위로 솟았다가 내려앉아요
       st.vx = (st.dx1 - st.dx0) * v; st.vy = ((st.dy1 - st.dy0) - st.dArc * 4 * (1 - 2 * t)) / DASH_MS * 1000
@@ -107,7 +107,8 @@ function makeFish(i, pre) {   // pre: '' 분홍 베타, 'o_' 주황 베타 (그�
     const idleMs = IDLE_MS * (1 + (3 - clamp(speedMul, 1, 3)) * 0.15) * ((pre === 's_' || pre === 'r_') ? 3 : 1)   // 새우는 쉴 때 더 느리게(다리·더듬이만 살짝)
     const cnt = (fam) => dims.count[pre + fam]
     const has = (fam) => cnt(fam) > 0          // 보라 베타는 지금 헤엄 그림만 있어서, 없는 동작은 헤엄 그림으로 대신해요
-    const seq = (fam, tt, n, loop) => { const i = Math.floor(tt), f = tt - i, a = loop ? i % n : Math.min(i, n - 1), b = loop ? (a + 1) % n : (a + 1 < n ? a + 1 : -1); return { fam, key: `${pre}${fam}${a}`, next: b >= 0 ? `${pre}${fam}${b}` : null, frac: f } }
+    const seq = (fam, tt, n, loop) => { tt = Math.max(0, tt); const i = Math.floor(tt), f = tt - i,   // tt가 음수가 되면(더블클릭한 순간의 시계가 프레임 시계보다 앞설 때) 없는 그림 이름이 만들어져 전체가 멈췄어요
+      a = loop ? i % n : Math.min(i, n - 1), b = loop ? (a + 1) % n : (a + 1 < n ? a + 1 : -1); return { fam, key: `${pre}${fam}${a}`, next: b >= 0 ? `${pre}${fam}${b}` : null, frac: f } }
     let pose, flip = st.face < 0
     if (st.mode === 'turn' && !has('turn')) {      // 돌기 그림이 없으면: 몸을 가로로 좁혔다가 반대로 펴서 돌아요
       const tt = (now - st.turnT) / 650
@@ -247,10 +248,13 @@ function checkMeet(now) {
 
 let last = 0
 function loop(now) {
+  requestAnimationFrame(loop)   // 다음 프레임을 먼저 예약해요: 한 마리에서 오류가 나도 나머지가 멈추지 않게
   const dt = Math.min(0.1, (now - last) / 1000); last = now
-  for (const f of fishes) f.update(now, dt)
-  checkMeet(now)
-  requestAnimationFrame(loop)
+  for (const f of fishes) {
+    try { f.update(now, dt) }
+    catch (e) { console.error('update 오류', f.pre, e); f.st.mode = 'swim'; f.st.wait = 1; f.st.vx = f.st.vy = 0; if (!isFinite(f.st.x) || !isFinite(f.st.y)) { f.st.x = layout.displays[0].x + layout.displays[0].w / 2; f.st.y = layout.displays[0].y + layout.displays[0].h / 2 } }   // 그 한 마리만 헤엄치는 상태로 되돌려요
+  }
+  try { checkMeet(now) } catch (e) { console.error('meet 오류', e) }
 }
 
 // ── 마우스: 물고기 모양(투명하지 않은 부분)에서만 받아요. 그 밖은 클릭이 뒤 창으로 통과 ──
