@@ -15,7 +15,7 @@ const kindOf = (pre) => KINDS.find((k) => k[1] === pre)[0]
 const bridge = window.api || { ignore() {}, config: async () => ({ size: 1 }), layout: async () => null, onConfig() {}, onLayout() {}, onCursor() {} }
 const SCALE = 0.8            // 그림 1px이 화면에서 차지하는 크기
 const BASE_SPEED = 16        // 보통 크기에서 초당 이동 px (아주 천천히)
-const DASH_MS = 420   // 새우가 튀는 시간
+const DASH_MS = 850   // 새우가 튀는 시간
 const SWIM_MS = 85, IDLE_MS = 140, TURN_MS = 95, FLARE_MS = 100
 const rnd = (a, b) => a + Math.random() * (b - a)
 const clamp = (v, a, b) => Math.min(Math.max(v, a), Math.max(a, b))
@@ -94,14 +94,15 @@ function makeFish(i, pre) {   // pre: '' 분홍 베타, 'o_' 주황 베타 (그�
     st.vx += (tvx - st.vx) * k; st.vy += (tvy - st.vy) * k
     st.x += st.vx * dt; st.y += st.vy * dt
     if (st.mode === 'dash') {   // 놀라서 튀기: 처음에 확 튀어 나가고(빠르게 시작) 끝에서 미끄러지듯 멈춰요
-      const t = Math.min(1, (now - st.dashT) / DASH_MS), e = 1 - Math.pow(1 - t, 3), v = 3 * Math.pow(1 - t, 2) / DASH_MS * 1000   // 위치, 초당 속도 배율
-      st.x = st.dx0 + (st.dx1 - st.dx0) * e; st.y = st.dy0 + (st.dy1 - st.dy0) * e
-      st.vx = (st.dx1 - st.dx0) * v; st.vy = (st.dy1 - st.dy0) * v
+      const t = Math.min(1, (now - st.dashT) / DASH_MS), e = 1 - (1 - t) * (1 - t), v = 2 * (1 - t) / DASH_MS * 1000   // 가로 위치, 초당 속도 배율 (출발이 빠르고 끝이 느려요)
+      st.x = st.dx0 + (st.dx1 - st.dx0) * e
+      st.y = st.dy0 + (st.dy1 - st.dy0) * t - st.dArc * 4 * t * (1 - t)   // 세로는 포물선: 위로 솟았다가 내려앉아요
+      st.vx = (st.dx1 - st.dx0) * v; st.vy = ((st.dy1 - st.dy0) - st.dArc * 4 * (1 - 2 * t)) / DASH_MS * 1000
       if (t >= 1) { st.mode = 'swim'; st.vx = st.vy = 0; st.wait = rnd(2, 4); pickTarget() }
     }
 
     // 지금 보여 줄 그림: 그림 장수를 시간으로 나눠 '몇 번째 + 다음 장과 얼마나 섞을지(frac)'를 구해요. 다음 장을 frac만큼 겹쳐 그려서 장면이 부드럽게 이어져요
-    const swimMs = st.mode === 'dash' ? 28 : SWIM_MS * (1 + (3 - clamp(speedMul, 1, 3)) * 0.25)         // 느리게 갈수록 지느러미도 천천히 살랑거려요
+    const swimMs = st.mode === 'dash' ? 45 : SWIM_MS * (1 + (3 - clamp(speedMul, 1, 3)) * 0.25)         // 느리게 갈수록 지느러미도 천천히 살랑거려요
     const idleMs = IDLE_MS * (1 + (3 - clamp(speedMul, 1, 3)) * 0.15) * ((pre === 's_' || pre === 'r_') ? 3 : 1)   // 새우는 쉴 때 더 느리게(다리·더듬이만 살짝)
     const cnt = (fam) => dims.count[pre + fam]
     const has = (fam) => cnt(fam) > 0          // 보라 베타는 지금 헤엄 그림만 있어서, 없는 동작은 헤엄 그림으로 대신해요
@@ -190,8 +191,9 @@ function makeFish(i, pre) {   // pre: '' 분홍 베타, 'o_' 주황 베타 (그�
     const p = pad(), lo = d.x + p, hi = d.x + d.w - p, ylo = d.y + p * 0.6, yhi = d.y + d.h - p * 0.6
     const roomR = hi - st.x, roomL = st.x - lo
     let dir = Math.random() < roomR / Math.max(1, roomR + roomL) ? 1 : -1   // 자리가 넓은 쪽으로 튀기 쉬워요
-    const dist = Math.min(rnd(0.55, 0.9) * d.w, dir > 0 ? roomR : roomL)
-    st.dx0 = st.x; st.dy0 = st.y; st.dx1 = clamp(st.x + dir * dist, lo, hi); st.dy1 = clamp(st.y + rnd(-0.18, 0.18) * d.h, ylo, yhi)
+    const dist = Math.min(rnd(0.27, 0.45) * d.w, dir > 0 ? roomR : roomL)
+    st.dx0 = st.x; st.dy0 = st.y; st.dx1 = clamp(st.x + dir * dist, lo, hi); st.dy1 = clamp(st.y + rnd(-0.05, 0.05) * d.h, ylo, yhi)
+    st.dArc = clamp(Math.abs(st.dx1 - st.dx0) * rnd(0.3, 0.45), 0, Math.max(0, Math.min(st.dy0, st.dy1) - ylo))   // 솟는 높이: 가는 거리의 30~45% (위쪽 자리가 모자라면 낮게)
     st.face = dir; st.dashT = performance.now(); st.mode = 'dash'
     st.tx = st.dx1; st.ty = st.dy1
   }
