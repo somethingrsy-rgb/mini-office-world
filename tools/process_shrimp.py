@@ -61,6 +61,16 @@ D['count'][PRE + 'swim'] = len(frames)
 for i, f in enumerate(frames):
     f.save(os.path.join(FR, f'{PRE}swim{i}.webp'), 'WEBP', quality=90, method=6)
     D['dim'][f'{PRE}swim{i}'] = {'w': CW, 'h': CH}; D['mask'][f'{PRE}swim{i}'] = mask_of(f)
+# 쉬기(멈춰 있는 동작): 16장 중 이웃한 장끼리 가장 비슷한 4장을 골라 왔다 갔다(0,1,2,3,2,1) 보여 줘요 → 다리·더듬이만 아주 살짝 움직여요
+A = [np.asarray(f.getchannel('A')).astype(float) / 255 for f in frames]
+d = lambda i, j: float(np.abs(A[i] - A[j]).sum() / max(1.0, A[i].sum()))
+best = min(range(16), key=lambda st: sum(d((st + k) % 16, (st + k + 1) % 16) for k in range(3)))
+idle = [(best + k) % 16 for k in (0, 1, 2, 3, 2, 1)]
+D['count'][PRE + 'idle'] = len(idle)
+for k, i in enumerate(idle):
+    frames[i].save(os.path.join(FR, f'{PRE}idle{k}.webp'), 'WEBP', quality=90, method=6)
+    D['dim'][f'{PRE}idle{k}'] = {'w': CW, 'h': CH}; D['mask'][f'{PRE}idle{k}'] = mask_of(frames[i])
+print('쉬기 장면(헤엄 그림 번호):', idle)
 open(os.path.join(OUT, 'dims.js'), 'w').write('window.DIMS = ' + json.dumps(D, ensure_ascii=False) + '\n')
 bb = [np.asarray(f.getchannel('A')) > 128 for f in frames]
 print('새우 프레임', len(frames), '장 | 가로 범위', min(np.nonzero(m)[1].min() for m in bb), '~', max(np.nonzero(m)[1].max() for m in bb), '세로', min(np.nonzero(m)[0].min() for m in bb), '~', max(np.nonzero(m)[0].max() for m in bb))
