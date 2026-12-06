@@ -1,6 +1,6 @@
 name: Desktop betta (Windows)
 
-# 바탕화면 베타 물고기 프로그램(Fish.exe)을 만들어요. Actions 탭에서 Run workflow를 누르세요.
+# 바탕화면 베타 물고기 프로그램(어항.exe)을 만들어요. Actions 탭에서 Run workflow를 누르세요.
 on:
   workflow_dispatch:
 
@@ -24,8 +24,8 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       - uses: actions/upload-artifact@v4
         with:
-          name: Fish
+          name: 어항
           path: |
-            desktop-betta/dist/Fish.exe
-            desktop-betta/dist/Fish-folder.zip
+            desktop-betta/dist/어항.exe
+            desktop-betta/dist/어항-folder.zip
           if-no-files-found: error
