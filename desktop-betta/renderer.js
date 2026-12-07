@@ -41,6 +41,7 @@ function makeFish(i, pre) {   // pre: '' 분홍 베타, 'o_' 주황 베타 (그�
   const fade = { fam: '', layers: [], last: [], t0: 0 }
   const d = layout.displays[Math.floor(Math.random() * layout.displays.length)]
   const st = { x: d.x + rnd(0.2, 0.8) * d.w, y: d.y + rnd(0.25, 0.75) * d.h, vx: 0, vy: 0, tx: 0, ty: 0, wait: rnd(0, 2), face: Math.random() < 0.5 ? -1 : 1, mode: 'swim', flareT: 0, turnT: 0, turnFrom: 1, phase: i * 1.7, box: null }
+  const isShrimp = pre === 's_' || pre === 'r_'
   const fc = () => fishConf[kindOf(pre)]
   const mySize = () => { const f = fc(); return f.sizes && f.sizes[i] != null ? f.sizes[i] : f.size }   // 마리별 크기(sizes)를 정했으면 그 크기, 아니면 종류 전체 크기
   const pad = () => dims.dim[pre + 'swim0'].w * SCALE * mySize() * 0.45 + 16
@@ -82,7 +83,7 @@ function makeFish(i, pre) {   // pre: '' 분홍 베타, 'o_' 주황 베타 (그�
     if (st.mode === 'drag') { want = 0; st.vx = st.vy = 0 }
     else if (st.mode === 'turn' || st.mode === 'flare' || st.mode === 'dash') want = 0
     else if (st.wait > 0) { st.wait -= dt; want = 0.12; resting = true }      // 목표에 닿으면 잠깐 쉬어요
-    else if (dist < 18) { st.wait = rnd(3, 9); pickTarget() }   // 목표에 닿으면 가만히 떠서 쉬는 시간을 길게 가져요
+    else if (dist < 18) { st.wait = isShrimp ? rnd(10, 25) : rnd(3, 9); pickTarget() }   // 새우는 한 번 가면 10~25초 동안 멈춰서 다리·더듬이만 움직여요   // 목표에 닿으면 가만히 떠서 쉬는 시간을 길게 가져요
     else if (dist < 120) want = 0.35 + 0.65 * (dist / 120)                    // 닿기 전에 부드럽게 느려져요
     // 가려는 방향이 보던 방향과 반대(가로로 충분히 멀 때)면 먼저 몸을 돌려요
     if (st.mode === 'swim' && want > 0 && Math.abs(dx) > 50 && Math.sign(dx) !== st.face) {
@@ -99,7 +100,7 @@ function makeFish(i, pre) {   // pre: '' 분홍 베타, 'o_' 주황 베타 (그�
       st.x = st.dx0 + (st.dx1 - st.dx0) * e
       st.y = st.dy0 + (st.dy1 - st.dy0) * t - st.dArc * 4 * t * (1 - t)   // 세로는 포물선: 위로 솟았다가 내려앉아요
       st.vx = (st.dx1 - st.dx0) * v; st.vy = ((st.dy1 - st.dy0) - st.dArc * 4 * (1 - 2 * t)) / DASH_MS * 1000
-      if (t >= 1) { st.mode = 'swim'; st.vx = st.vy = 0; st.wait = rnd(2, 4); pickTarget() }
+      if (t >= 1) { st.mode = 'swim'; st.vx = st.vy = 0; st.wait = rnd(8, 16); pickTarget() }   // 튀고 나면 8~16초 쉬어요
     }
 
     // 지금 보여 줄 그림: 그림 장수를 시간으로 나눠 '몇 번째 + 다음 장과 얼마나 섞을지(frac)'를 구해요. 다음 장을 frac만큼 겹쳐 그려서 장면이 부드럽게 이어져요
