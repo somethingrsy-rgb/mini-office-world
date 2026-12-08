@@ -17,7 +17,7 @@ else app.on('second-instance', () => { try { new Notification({ title: '오르�
 const GEOMS = ['geom.json', 'geom2.json'].map((n) => JSON.parse(fs.readFileSync(path.join(__dirname, 'art', n), 'utf8')))   // 워터볼 1·2 그림 크기
 const GLOBE_NAMES = ['크리스마스 마을', '크리스마스 상점']   // 0: 하얀 받침 마을 / 1: 갈색 받침 상점 (기본)
 const PAD = 42   // 흔들 때 잘리지 않게 그림 둘레에 두는 여백 (그림 기준 px, renderer.js와 같아야 해요)
-const SIZES = [['아주 작게', 110], ['작게', 160], ['조금 작게', 220], ['약간 작게', 320], ['보통', 440]]   // 오르골 폭(px). 가장 큰 440이 보통(기본)이에요
+const SIZES = [['아주 작게', 110], ['작게', 160], ['조금 작게', 220], ['약간 작게', 320], ['보통', 440], ['약간 크게', 540], ['조금 크게', 640], ['크게', 760], ['아주 크게', 880]]   // 오르골 폭(px). 가운데인 440이 보통(기본)이에요, 위로 4단계·아래로 4단계
 const geom = () => GEOMS[cfg.globe] || GEOMS[0]
 const winW = (size) => { const G = geom(); return Math.round(size * (G.w + 2 * PAD) / G.w) }
 const winH = (size) => { const G = geom(); return Math.round(winW(size) * (G.h + 2 * PAD) / (G.w + 2 * PAD)) }
@@ -96,7 +96,7 @@ function buildMenu() {
     { label: cfg.snow ? '❄️ 눈 그치기' : '❄️ 눈 내리기', click: set({ snow: !cfg.snow }) },
     { label: '🫳 흔들기', click: () => { if (!cfg.snow) { cfg.snow = true; save() } win && win.webContents.send('shake'); sendCfg(); refreshTray() } },
     { type: 'separator' },
-    { label: '눈 양', submenu: [['적게', 0], ['보통', 1], ['많이', 2]].map(([l, v]) => ({ label: l, type: 'radio', checked: cfg.density === v, click: set({ density: v }) })) },
+    { label: '눈 양', submenu: [['적게', 0], ['보통', 1], ['많이', 2], ['아주 많이', 3], ['엄청 많이', 4]].map(([l, v]) => ({ label: l, type: 'radio', checked: cfg.density === v, click: set({ density: v }) })) },
     { label: '크기', submenu: SIZES.map(([l, v]) => ({ label: l, type: 'radio', checked: cfg.size === v, click: set({ size: v }, true) })) },
     { type: 'separator' },
     { label: '다른 창 뒤에 두기', type: 'checkbox', checked: !!cfg.behind, click: (i) => { cfg.behind = i.checked; save(); applyLayer(); refreshTray() } },

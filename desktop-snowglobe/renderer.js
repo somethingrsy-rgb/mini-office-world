@@ -8,8 +8,8 @@ const cv = document.getElementById('c'), ctx = cv.getContext('2d')
 const load = (src) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src })
 
 // 눈 겹: [타일 배율, 내리는 속도(그림 px/초), 투명도]. 배율이 클수록 알갱이가 크고 드문드문(가까이 있는 눈)이에요. 작은 창에서도 보이도록 가장 작은 배율이 1이에요
-const LAYERS = [[1, 9, 0.7], [1, 13, 0.85], [1.4, 20, 0.9], [1.4, 28, 1], [2, 38, 1], [2, 50, 1]]   // 같은 배율 두 겹은 시작 위치·속도가 달라서 알갱이가 더 많아 보여요
-const LAYERS_BY_DENSITY = [[1, 3, 5], [0, 1, 2, 3, 4], [0, 1, 2, 3, 4, 5]]
+const LAYERS = [[1, 9, 0.7], [1, 13, 0.85], [1.4, 20, 0.9], [1.4, 28, 1], [2, 38, 1], [2, 50, 1], [1, 16, 0.8], [1.4, 24, 0.9], [2, 33, 1], [1, 20, 0.75], [1.4, 36, 0.95], [2, 45, 1]]   // 앞 6겹은 기본, 뒤 6겹은 '아주 많이·엄청 많이'에서만 더해져요. // 같은 배율 두 겹은 시작 위치·속도가 달라서 알갱이가 더 많아 보여요
+const LAYERS_BY_DENSITY = [[1, 3, 5], [0, 1, 2, 3, 4], [0, 1, 2, 3, 4, 5], [0, 1, 2, 3, 4, 5, 6, 7, 8], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]]   // 적게 / 보통 / 많이 / 아주 많이 / 엄청 많이
 
 let cfg = { globe: 1, light: true, snow: true, density: 1 }
 let img = {}, ready = false, rafId = 0, lastT = 0
@@ -26,7 +26,7 @@ const clip = () => {   // 구슬 안쪽(바닥 눈밭 위까지)만 눈이 보�
   ctx.beginPath(); ctx.rect(0, 0, CW, PAD + G.floorY); ctx.clip()
 }
 function drawSnow(tile, alpha, tSec) {
-  const layers = LAYERS_BY_DENSITY[Math.min(2, Math.max(0, cfg.density | 0))]
+  const layers = LAYERS_BY_DENSITY[Math.min(4, Math.max(0, cfg.density | 0))]
   for (const li of layers) {
     const [sc, sp, al] = LAYERS[li], s = st[li], T = 1024 * sc
     const twinkle = 0.82 + 0.18 * Math.sin(tSec * 2.1 + s.ph * 3)
