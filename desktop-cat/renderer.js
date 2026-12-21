@@ -308,7 +308,8 @@ function directScenes(now) {
     const arrived = a.mode !== 'goto' && b.mode !== 'goto'
     if (now - pp.t > 800 && (arrived || now - pp.t > 25000)) {
       pendingPlay = null
-      const unit = dims.dim.walkR0.w * SCALE * size, disp = layout.displays[pp.d]
+      const unit = dims.dim.walkR0.w * SCALE * size
+      pp.d = Math.min(pp.d, layout.displays.length - 1); const disp = layout.displays[pp.d]   // 모니터가 빠져서 번호가 없어졌을 수 있어요
       for (const c of cats) { c.st.surf = { t: 'floor', d: pp.d }; c.st.y = disp.floor; if (arrived) continue; c.st.x = pp.cx }
       const [lo, hi] = surfRange(a.surf, unit * 1.2)
       const plan = buildScene(pickActions(), Math.min(a.x, b.x) - (arrived ? 0 : unit * 0.45), Math.max(a.x, b.x) + (arrived ? 0 : unit * 0.45), unit, lo, hi, 0.3 * unit, 0.75)
@@ -333,16 +334,19 @@ function directScenes(now) {
 
 let last = 0
 function loop(now) {
+  requestAnimationFrame(loop)   // 다음 프레임을 먼저 예약해요: 한 곳에서 오류가 나도 고양이들이 멈추지 않게
   const dt = Math.min(0.1, (now - last) / 1000); last = now
-  for (const c of cats) c.update(now, dt)
-  directScenes(now)
-  updateTimerTags(now)
+  for (const c of cats) {
+    try { c.update(now, dt) }
+    catch (e) { console.error('고양이 update 오류', c.name, e); c.st.mode = 'stand'; c.st.until = now + 1500; c.st.surf = { t: 'floor', d: 0 }; const d0 = layout.displays[0]; if (d0) { c.st.y = d0.floor; if (!isFinite(c.st.x)) c.st.x = d0.x + d0.w / 2 } }   // 그 고양이만 바닥에 서 있는 상태로 되돌려요
+  }
+  try { directScenes(now) } catch (e) { console.error('장면 오류', e); scene = null; pendingPlay = null; cats.forEach((c) => { try { c.setFrozen(false); c.st.ov = null } catch { /* 무시 */ } }) }
+  try { updateTimerTags(now) } catch (e) { console.error('타이머 표시 오류', e) }
   if (bubbleEl) {
     const b = cats[0] && (cats[0].st.box || cats[0].st.hb)
     if (now > bubbleUntil || !b) { bubbleEl.remove(); bubbleEl = null }
     else { bubbleEl.style.left = Math.round(Math.min(Math.max(b.x + b.w / 2, 140), layout.w - 140)) + 'px'; bubbleEl.style.top = Math.max(4, Math.round(b.y - bubbleEl.offsetHeight - 14 - (timers.has(cats[0]) ? 30 : 0))) + 'px' }
   }
-  requestAnimationFrame(loop)
 }
 
 // ── 마우스: 고양이 모양(투명하지 않은 부분)에서만 받아요. 그 밖은 클릭이 뒤 창으로 통과 ──
