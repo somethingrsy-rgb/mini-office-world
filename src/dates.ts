@@ -26,6 +26,14 @@ export function dueInfo(task: Pick<Task, 'due' | 'status'>, today = todayStr()):
   return { level: 'ok', label: `D-${left}` }
 }
 
+/** D-day 표기: 마감이 지났으면 D+N, 오늘이면 D-Day, 남았으면 D-N (마감일이 없으면 '마감일 없음', 완료는 '완료') */
+export function ddayLabel(task: Pick<Task, 'due' | 'status'>, today = todayStr()): string {
+  if (task.status === 'done') return '완료'
+  if (!task.due) return '마감일 없음'
+  const left = daysBetween(today, task.due)
+  return left < 0 ? `D+${-left}` : left === 0 ? 'D-Day' : `D-${left}`
+}
+
 export const isOverdue = (t: Task, today = todayStr()) => dueInfo(t, today).level === 'overdue'
 
 const IMP = { high: 0, normal: 1, low: 2 } as const

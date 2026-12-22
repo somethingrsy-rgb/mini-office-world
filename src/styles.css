@@ -1036,3 +1036,13 @@ html[data-theme="dark"] .houseimg.nightskin.park { filter:brightness(.58) satura
 @keyframes catbounce2 { 0%,100% { transform:translateY(0) scale(1) } 50% { transform:translateY(-6px) scale(1.04) } }
 /* 방을 눌러 확대하는 기능은 없앴어요 */
 .hot { cursor:default; }
+
+/* 오른쪽 칸: 월간 달력 접기 버튼·요약, 업무 목록의 '완료한 업무' 접기줄 */
+.sidepanel .sheet-head { gap:6px; }
+.sidepanel .sheet-head h2 { flex:1; min-width:0; }
+.sidepanel .sidesum { font-size:11px; font-weight:700; opacity:.75; white-space:nowrap; }
+.sidepanel .foldbtn .chev { display:inline-block; transition:transform .2s ease; }
+.sidepanel.folded .foldbtn .chev { transform:rotate(-90deg); }
+.sidepanel.folded .sheet-head { padding-bottom:10px; }
+.donefold { width:100%; margin-top:4px; text-align:left; font-size:13px; }
+@media (prefers-reduced-motion: reduce) { .sidepanel .foldbtn .chev { transition:none; } }

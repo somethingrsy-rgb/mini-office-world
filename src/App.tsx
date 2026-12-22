@@ -10,7 +10,7 @@ import TaskList from './components/TaskList'
 import SettingsView from './components/SettingsView'
 import { loadSettings, saveSettings, getLastBackup, type Settings } from './settings'
 import { useTasks } from './useTasks'
-import { addDays, daysBetween, dueInfo, todayStr } from './dates'
+import { addDays, daysBetween, dowOf, dueInfo, todayStr } from './dates'
 import ScheduleView from './components/ScheduleView'
 import BriefingView from './components/BriefingView'
 import { makeBriefing } from './entries'
@@ -115,6 +115,9 @@ export default function App() {
   const [guide, setGuideState] = useState(() => { try { return localStorage.getItem('mow-guide') === '1' } catch { return false } })
   const setGuide = (v: boolean) => { setGuideState(v); try { localStorage.setItem('mow-guide', v ? '1' : '0') } catch { /* 무시 */ } }
   const phoneLand = landMode === 'phone'
+  // 오른쪽 칸의 월간 달력: 접었는지 펼쳤는지 기억해요
+  const [calFolded, setCalFolded] = useState(() => { try { return localStorage.getItem('mow-cal-folded') === '1' } catch { return false } })
+  const setCalFold = (f: boolean) => { setCalFolded(f); try { localStorage.setItem('mow-cal-folded', f ? '1' : '0') } catch { /* 저장 못 해도 동작해요 */ } }
   const [sideTab, setSideTab] = useState<'todo' | 'cal' | 'list'>('todo')
   // 가로 화면에서 하우스를 확대해서 볼 수 있어요 (1~2.6배)
   const stageRef = useRef<HTMLElement>(null)
@@ -124,6 +127,7 @@ export default function App() {
   const urgent = tasks.filter((t) => ['urgent', 'overdue'].includes(dueInfo(t).level)).length
   const briefing = useMemo(() => makeBriefing(tasks, todayStr(), addDays(todayStr(), 1)), [tasks, real])
   const todayEvents = useMemo(() => tasks.filter((t) => t.kind === 'event' && t.due === todayStr()).sort((x, y) => (x.time ?? '99').localeCompare(y.time ?? '99')), [tasks, real])   // 오늘 일정: 브리핑 맨 위에 보여줘요
+  const calSummary = (() => { const t = todayStr(); return `${Number(t.slice(5, 7))}월 ${Number(t.slice(8, 10))}일 (${dowOf(t)}) · 일정 ${todayEvents.length}` })()
 
   // 하루 한 번 앱을 열면 미미가 오늘의 업무를 브리핑
   useEffect(() => {
@@ -477,15 +481,11 @@ export default function App() {
       </div>
       {landMode === 'tablet' && (
         <aside className="sidecol">
-          <SidePanel title="📌 해야 할 일" grow={0.85} onExpand={() => setView('todo')}>
-            <TodoSheet tasks={ordered} manual={settings.order.length > 0} onOrder={(ids) => updateSettings({ ...settings, order: ids })}
-              onReset={() => updateSettings({ ...settings, order: [] })} onBrief={() => setView('brief')} onList={() => setView('list')} onQuick={quickDistribute} />
-          </SidePanel>
-          <SidePanel title="🗓 월간 달력" grow={1.4} onExpand={() => setView('schedule')}>
+          <SidePanel title="🗓 월간 달력" fit foldable folded={calFolded} onFold={setCalFold} summary={calSummary} onExpand={() => setView('schedule')}>
             <ScheduleView tasks={tasks} events={events} monthOnly onOpenList={() => setView('list')} onAddEvent={(d) => setEventEdit({ date: d })} onQuickEvent={quickEvent} onEditEvent={(e) => setEventEdit({ date: e.due ?? todayStr(), event: e })} />
           </SidePanel>
           <SidePanel title="📋 업무 목록" grow={1} onExpand={() => setView('list')}>
-            <TaskList tasks={tasks} onSave={saveTask} onDelete={removeTask} onResetAll={resetTasks} onEdit={(t) => { setEditing(t); setView('form') }} />
+            <TaskList simple tasks={tasks} onSave={saveTask} onDelete={removeTask} onResetAll={resetTasks} onEdit={(t) => { setEditing(t); setView('form') }} />
           </SidePanel>
         </aside>
       )}
